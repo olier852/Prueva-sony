@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RANCHO JB - SISTEMA UNIVERSAL</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com"></script>
+    <script src="https://cdnjs.cloudflare.com"></script>
+    <style>
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        .active-tab { border-bottom: 4px solid #16a34a; color: #16a34a; font-weight: 900; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        @media print { .no-print { display: none !important; } }
+    </style>
+</head>
+<body class="bg-slate-100 font-sans text-slate-900">
+
+    <!-- LOGIN -->
+    <div id="login-screen" class="fixed inset-0 flex items-center justify-center bg-green-950 z-50 no-print">
+        <div class="bg-white p-10 rounded-3xl shadow-2xl w-full max-w-sm text-center mx-4 border-t-8 border-green-600">
+            <h1 class="text-3xl font-black text-green-700 mb-1 italic uppercase tracking-tighter text-center">RANCHO JB</h1>
+            <p class="text-[10px] font-bold text-slate-400 mb-8 tracking-widest uppercase text-center">Gestión Bovina y Bufalina</p>
+            <input type="password" id="pass-input" class="w-full p-4 border-2 rounded-2xl mb-4 text-center text-2xl outline-none" placeholder="CLAVE">
+            <button onclick="checkLogin()" class="w-full bg-green-600 text-white py-4 rounded-2xl font-black uppercase shadow-lg">ENTRAR</button>
+        </div>
+    </div>
+
+    <!-- APP PRINCIPAL -->
+    <div id="main-app" class="hidden min-h-screen">
+        <header class="bg-white border-b p-4 flex justify-between items-center sticky top-0 z-50 shadow-sm no-print">
+            <div class="flex flex-col">
+                <h2 class="font-black text-green-700 uppercase italic tracking-tighter text-xl">RANCHO JB</h2>
+                <span class="text-[8px] font-bold text-slate-400 mt-1 uppercase italic">Control de Inventario y Bajas</span>
+            </div>
+            <button onclick="descargarPDFMenu()" class="bg-red-600 text-white px-3 py-2 rounded-lg text-[9px] font-black uppercase shadow-md italic">Reporte PDF Total</button>
+        </header>
+
+        <nav class="bg-white border-b flex sticky top-[61px] z-40 overflow-x-auto shadow-sm no-scrollbar no-print">
+            <button onclick="showTab('registro')" id="btn-registro" class="py-4 px-4 text-[10px] active-tab font-black uppercase tracking-widest flex-shrink-0">📝 Registro</button>
+            <button onclick="showTab('listado-area')" id="btn-listado" class="py-4 px-4 text-[10px] font-black uppercase tracking-widest flex-shrink-0">📋 Inventario</button>
+            <button onclick="showTab('modulo-ventas')" id="btn-ventas" class="py-4 px-4 text-[10px] font-black uppercase tracking-widest flex-shrink-0 text-orange-600">💰 Ventas</button>
+            <button onclick="showTab('modulo-historial')" id="btn-historial" class="py-4 px-4 text-[10px] font-black uppercase tracking-widest flex-shrink-0 text-blue-600">📜 Historial/Bajas</button>
+        </nav>
+
+        <!-- FORMULARIO REGISTRO -->
+        <div id="registro" class="tab-content active p-4 max-w-2xl mx-auto no-print">
+            <div class="bg-white p-8 rounded-[2.5rem] shadow-sm border border-slate-200">
+                <h3 class="text-xl font-black mb-6 text-slate-800 border-b pb-2 italic text-center uppercase tracking-tight">Nueva Entrada</h3>
+                
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="col-span-2 p-3 bg-slate-900 rounded-2xl flex justify-around mb-2">
+                        <label class="flex items-center text-white font-black text-xs uppercase cursor-pointer">
+                            <input type="radio" name="reg-especie" value="Bovino" checked class="mr-2 accent-green-500"> 🐄 Bovino
+                        </label>
+                        <label class="flex items-center text-white font-black text-xs uppercase cursor-pointer">
+                            <input type="radio" name="reg-especie" value="Bufalino" class="mr-2 accent-slate-400"> 🦬 Bufalino
+                        </label>
+                    </div>
+
+                    <div class="col-span-1">
+                        <label class="text-[9px] font-black text-slate-400 uppercase ml-2 italic tracking-tighter">Arete / ID</label>
+                        <input type="text" id="reg-num" class="w-full p-3 bg-slate-50 border rounded-xl outline-none font-bold" placeholder="Nº">
+                    </div>
+                    <div class="col-span-1">
+                        <label class="text-[9px] font-black text-slate-400 uppercase ml-2 italic tracking-tighter">Categoría</label>
+                        <select id="reg-cat" onchange="toggleInputs()" class="w-full p-3 bg-slate-50 border rounded-xl outline-none font-bold">
+                            <option value="Ordeño">Hembra Ordeño</option>
+                            <option value="Toro">Toro / Padrote</option>
+                            <option value="Novilla">Novilla (H)</option>
+                            <option value="Novillo">Novillo (M)</option>
+                            <option value="Macho">Macho Venta</option>
+                            <option value="Ternero">Ternero/Cría</option>
+                        </select>
+                    </div>
+
+                    <div class="col-span-2">
+                        <label class="text-[9px] font-black text-slate-400 uppercase ml-2 italic tracking-tighter">Hierro (Madre)</label>
+                        <input type="text" id="reg-hierro" onkeyup="buscarHierroMadre()" class="w-full p-3 bg-slate-50 border rounded-xl outline-none font-black text-green-700" placeholder="Ej: 45">
+                        <div id="btn-hijo-container" class="mt-2 hidden">
+                            <button onclick="cargarDatosMadre()" class="w-full bg-amber-400 text-amber-900 text-[10px] font-black py-2 rounded-xl uppercase italic">🍼 ¿Hijo de esta madre?</button>
+                        </div>
+                    </div>
+
+                    <div id="box-leche" class="col-span-2 p-4 bg-sky-50 rounded-2xl border-l-4 border-sky-500">
+                        <input type="number" id="reg-litros" class="w-full p-3 bg-white border rounded-xl font-black" placeholder="Litros de Leche">
+                    </div>
+
+                    <div class="col-span-2 p-4 bg-green-50 rounded-2xl grid grid-cols-2 gap-3">
+                        <input type="number" id="reg-peso" placeholder="Peso kg" class="p-3 border rounded-xl font-black">
+                        <input type="text" id="reg-raza" placeholder="Raza" class="p-3 border rounded-xl uppercase font-bold text-xs">
+                        <input type="text" id="reg-color" placeholder="Color de Piel" class="p-3 border rounded-xl uppercase font-bold text-xs">
+                        <input type="text" id="reg-madre-id" placeholder="ID Madre" class="p-3 border rounded-xl bg-slate-200 font-bold text-xs" readonly>
+                    </div>
+
+                    <div class="col-span-2 p-4 bg-blue-50 rounded-2xl border-l-4 border-blue-500 grid grid-cols-2 gap-3">
+                        <input type="text" id="reg-vet" placeholder="Veterinario" class="p-3 border rounded-xl font-bold uppercase text-[10px]">
+                        <input type="text" id="reg-vacuna" placeholder="Vacuna" class="p-3 border rounded-xl font-bold uppercase text-[10px]">
+                    </div>
+                </div>
+                <button onclick="guardarAnimal()" class="w-full mt-6 bg-slate-900 text-white py-4 rounded-2xl font-black uppercase shadow-xl italic">Guardar Animal</button>
+            </div>
+        </div>
+
+        <!-- LISTADO INVENTARIO -->
+        <div id="listado-area" class="tab-content p-4 max-w-3xl mx-auto no-print">
+            <div class="mb-4"><input type="text" id="buscador" onkeyup="renderizar()" class="w-full p-4 rounded-3xl text-center font-bold text-green-800" placeholder="🔍 BUSCAR ARETE..."></div>
+            <div id="lista-contenedor" class="space-y-3 pb-10"></div>
+        </div>
+
+        <!-- MODULO VENTAS -->
+        <div id="modulo-ventas" class="tab-content p-4 max-w-3xl mx-auto">
+            <div class="bg-orange-600 p-6 rounded-[2.5rem] text-white mb-6 no-print shadow-lg">
+                <h3 class="font-black italic uppercase text-lg mb-2 text-center">Despacho de Salida</h3>
+                <div class="flex gap-2">
+                    <input type="text" id="bus-venta" class="flex-grow p-4 rounded-2xl text-slate-900 font-black outline-none" placeholder="ARETE PARA VENDER">
+                    <button onclick="agregarAVenta()" class="bg-white text-orange-600 px-8 rounded-2xl font-black uppercase">Añadir</button>
+                </div>
+            </div>
+            <div id="ticket-impresion" class="bg-white p-8 rounded-[2.5rem] shadow-xl border min-h-[450px]">
+                <div class="text-center mb-6">
+                    <h2 class="text-3xl font-black text-green-700 italic tracking-tighter leading-none">RANCHO JB</h2>
+                    <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest italic mt-1">Comprobante de Salida</p>
+                    <p id="fecha-ticket" class="text-[9px] font-black text-slate-900 mt-2 bg-slate-100 px-3 py-1 rounded-full inline-block uppercase"></p>
+                </div>
+                <table class="w-full text-left text-[12px] font-bold">
+                    <thead><tr class="border-b-4 border-slate-900 uppercase text-[10px] text-slate-400"><th>Arete</th><th>Especie/Cat</th><th>Peso</th><th class="no-print text-right">X</th></tr></thead>
+                    <tbody id="body-venta" class="divide-y divide-slate-100"></tbody>
+                </table>
+                <div id="totales-venta" class="mt-8 text-right border-t-2 pt-4"></div>
+            </div>
+            <div class="mt-6 flex justify-center no-print">
+                <button onclick="procesarVentaFinal()" class="bg-orange-600 text-white px-10 py-4 rounded-2xl font-black uppercase shadow-xl italic">Confirmar Venta / Imprimir</button>
+            </div>
+        </div>
+
+        <!-- HISTORIAL Y BAJAS -->
+        <div id="modulo-historial" class="tab-content p-4 max-w-3xl mx-auto no-print">
+            <h3 class="text-xl font-black mb-6 text-slate-800 border-b pb-2 italic uppercase">Historial de Salidas</h3>
+            <div class="space-y-8">
+                <div>
+                    <h4 class="text-xs font-black text-green-600 uppercase mb-3 tracking-widest">💰 Ventas Realizadas</h4>
+                    <div id="lista-historial" class="space-y-3"></div>
+                </div>
+                <div>
+                    <h4 class="text-xs font-black text-red-600 uppercase mb-3 tracking-widest">⚠️ Bajas (Muertes / Extravíos)</h4>
+                    <div id="lista-bajas" class="space-y-3"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let inventario = JSON.parse(localStorage.getItem('ranchoJB_inv')) || [];
+        let historial = JSON.parse(localStorage.getItem('ranchoJB_hist')) || [];
+        let bajas = JSON.parse(localStorage.getItem('ranchoJB_bajas')) || [];
+        let carrito = [];
+        let madreEncontrada = null;
+
+        function checkLogin() {
+            if(document.getElementById('pass-input').value === "1234") {
+                document.getElementById('login-screen').classList.add('hidden');
+                document.getElementById('main-app').classList.remove('hidden');
+                renderizar(); renderizarHistorial();
+            } else { alert("Acceso Denegado"); }
+        }
+
+        function toggleInputs() { document.getElementById('box-leche').classList.toggle('hidden', document.getElementById('reg-cat').value !== "Ordeño"); }
+
+        function buscarHierroMadre() {
+            const h = document.getElementById('reg-hierro').value;
+            madreEncontrada = inventario.find(a => a.hierro === h && a.categoria === "Ordeño");
+            document.getElementById('btn-hijo-container').classList.toggle('hidden', !(h && madreEncontrada));
+        }
+
+        function cargarDatosMadre() {
+            if(madreEncontrada) {
+                document.getElementById('reg-cat').value = "Ternero";
+                document.getElementById('reg-raza').value = madreEncontrada.raza;
+                document.getElementById('reg-hierro').value = madreEncontrada.hierro;
+                document.getElementById('reg-madre-id').value = madreEncontrada.id;
+                document.querySelector(`input[name="reg-especie"][value="${madreEncontrada.especie}"]`).checked = true;
+                document.getElementById('reg-color').value = ""; document.getElementById('reg-color').focus();
+                document.getElementById('btn-hijo-container').classList.add('hidden');
+                toggleInputs(); alert("🍼 Madre vinculada: #" + madreEncontrada.id);
+            }
+        }
+
+        function guardarAnimal() {
+            const id = document.getElementById('reg-num').value.toUpperCase();
+            const especie = document.querySelector('input[name="reg-especie"]:checked').value;
+            if(!id) return alert("Ingrese Arete");
+            const animal = {
+                id, especie, categoria: document.getElementById('reg-cat').value, peso: document.getElementById('reg-peso').value,
+                raza: document.getElementById('reg-raza').value, hierro: document.getElementById('reg-hierro').value,
+                color: document.getElementById('reg-color').value, madre: document.getElementById('reg-madre-id').value,
+                vet: document.getElementById('reg-vet').value, vacuna: document.getElementById('reg-vacuna').value,
+                leche: document.getElementById('reg-litros').value || "0", fecha: new Date().toLocaleString()
+            };
+            inventario.push(animal);
+            localStorage.setItem('ranchoJB_inv', JSON.stringify(inventario));
+            alert("✅ Guardado."); limpiarForm(); renderizar();
+        }
+
+        function limpiarForm() {
+            ['reg-num','reg-peso','reg-raza','reg-hierro','reg-color','reg-madre-id','reg-vet','reg-vacuna','reg-litros'].forEach(id => document.getElementById(id).value = "");
+            document.getElementById('btn-hijo-container').classList.add('hidden');
+        }
+
+        function renderizar() {
+            const cont = document.getElementById('lista-contenedor');
+            const busca = document.getElementById('buscador').value.toUpperCase();
+            cont.innerHTML = "";
+            inventario.filter(a => a.id.includes(busca)).reverse().forEach((a, i) => {
+                const bgE = a.especie === 'Bufalino' ? 'bg-slate-800 text-slate-100' : 'bg-green-100 text-green-700';
+                cont.innerHTML += `<div class="bg-white p-5 rounded-[2rem] border shadow-sm flex justify-between items-center">
+                    <div><span class="text-[8px] font-black ${bgE} px-2 py-1 rounded-full uppercase italic tracking-widest">${a.especie} | ${a.categoria}</span>
+                    <h4 class="text-2xl font-black text-slate-800">#${a.id}</h4><p class="text-[9px] font-bold text-slate-400">🕒 ${a.fecha}</p></div>
+                    <div class="text-right">
+                        <p class="font-black text-slate-700">${a.peso}kg</p>
+                        <button onclick="darDeBaja('${a.id}')" class="text-[9px] font-black text-red-500 uppercase mt-2">Dar de Baja ✖</button>
+                    </div></div>`;
+            });
+        }
+
+        // LÓGICA DE BAJAS (MUERTE/EXTRAVÍO)
+        function darDeBaja(arete) {
+            const motivo = prompt("Motivo de la baja:\n1. Muerte\n2. Extravío/Pérdida");
+            if(motivo !== "1" && motivo !== "2") return;
+            
+            const nota = prompt("Escriba una nota breve (Causa o detalle):") || "Sin detalles";
+            const animal = inventario.find(a => a.id === arete);
+            
+            if(animal) {
+                const bajaRecord = {
+                    ...animal,
+                    tipoBaja: motivo === "1" ? "MUERTE" : "EXTRAVÍO",
+                    notaBaja: nota,
+                    fechaBaja: new Date().toLocaleString()
+                };
+                bajas.push(bajaRecord);
+                inventario = inventario.filter(a => a.id !== arete);
+                localStorage.setItem('ranchoJB_inv', JSON.stringify(inventario));
+                localStorage.setItem('ranchoJB_bajas', JSON.stringify(bajas));
+                alert("Baja registrada con éxito.");
+                renderizar(); renderizarHistorial();
+            }
+        }
+
+        function agregarAVenta() {
+            const id = document.getElementById('bus-venta').value.toUpperCase();
+            const idx = inventario.findIndex(a => a.id === id);
+            if(idx !== -1) {
+                if(carrito.some(a => a.id === id)) return;
+                carrito.push(inventario[idx]); document.getElementById('bus-venta').value = ""; renderCarrito();
+            } else { alert("❌ Arete no encontrado"); }
+        }
+
+        function renderCarrito() {
+            const body = document.getElementById('body-venta');
+            document.getElementById('fecha-ticket').innerText = "FECHA: " + new Date().toLocaleString();
+            body.innerHTML = ""; let pesoTotal = 0;
+            carrito.forEach((a, i) => {
+                pesoTotal += parseFloat(a.peso || 0);
+                body.innerHTML += `<tr class="border-b"><td class="py-4 text-xl font-black italic">#${a.id}</td><td>${a.especie}<br>${a.categoria}</td><td>${a.peso}kg</td>
+                <td class="text-right no-print"><button onclick="carrito.splice(${i},1);renderCarrito();" class="text-red-500 font-black">X</button></td></tr>`;
+            });
+            document.getElementById('totales-venta').innerHTML = `<p class="text-2xl font-black tracking-tighter">Reses: ${carrito.length}</p><p class="text-orange-600 font-black italic">Peso: ${pesoTotal.toFixed(2)} kg</p>`;
+        }
+
+        function procesarVentaFinal() {
+            if(carrito.length === 0) return;
+            if(confirm("¿Vender y borrar?")) {
+                const ahora = new Date().toLocaleString();
+                carrito.forEach(v => { v.fechaVenta = ahora; historial.push(v); inventario = inventario.filter(a => a.id !== v.id); });
+                localStorage.setItem('ranchoJB_inv', JSON.stringify(inventario));
+                localStorage.setItem('ranchoJB_hist', JSON.stringify(historial));
+                window.print(); carrito = []; renderCarrito(); renderizar(); renderizarHistorial();
+            }
+        }
+
+        function renderizarHistorial() {
+            const contHist = document.getElementById('lista-historial');
+            const contBajas = document.getElementById('lista-bajas');
+            contHist.innerHTML = ""; contBajas.innerHTML = "";
+
+            historial.slice().reverse().forEach(a => {
+                contHist.innerHTML += `<div class="bg-white p-4 rounded-[2rem] border-2 border-dashed flex justify-between items-center opacity-60">
+                    <div><h4 class="font-black text-slate-800 tracking-tighter">#${a.id} (${a.especie})</h4><p class="text-[9px] font-bold italic tracking-tighter">Vendido: ${a.fechaVenta}</p></div>
+                    <div class="text-right font-black text-xs text-slate-400">${a.peso} kg</div></div>`;
+            });
+
+            bajas.slice().reverse().forEach(a => {
+                contBajas.innerHTML += `<div class="bg-red-50 p-4 rounded-[2rem] border-2 border-red-200 border-dashed flex justify-between items-center">
+                    <div><h4 class="font-black text-red-700 tracking-tighter">#${a.id} [${a.tipoBaja}]</h4>
+                    <p class="text-[9px] font-bold text-red-500 italic">Fecha: ${a.fechaBaja}</p>
+                    <p class="text-[8px] font-black uppercase text-slate-500 mt-1">Nota: ${a.notaBaja}</p></div>
+                    <div class="text-right font-black text-red-700 text-xs">${a.peso} kg</div></div>`;
+            });
+        }
+
+        function descargarPDFMenu() {
+            const opcion = prompt("REPORTE PDF:\n1. Todo el Rancho\n2. Solo Bovinos\n3. Solo Bufalinos");
+            if(opcion === "1") descargarPDF("Total");
+            else if(opcion === "2") descargarPDF("Bovino");
+            else if(opcion === "3") descargarPDF("Bufalino");
+        }
+
+        function descargarPDF(filtro) {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF('l', 'mm', 'a4');
+            const fInv = filtro === "Total" ? inventario : inventario.filter(a => a.especie === filtro);
+            const fHist = filtro === "Total" ? historial : historial.filter(a => a.especie === filtro);
+            const fBajas = filtro === "Total" ? bajas : bajas.filter(a => a.especie === filtro);
+
+            doc.setFontSize(22); doc.setTextColor(22, 101, 52); doc.text("RANCHO JB - REPORTE " + filtro.toUpperCase(), 14, 20);
+            doc.setFontSize(10); doc.setTextColor(100); doc.text("Generado el: " + new Date().toLocaleString(), 14, 28);
+            
+            // TABLA 1
+            doc.setFontSize(12); doc.setTextColor(0); doc.text("1. INVENTARIO ACTUAL", 14, 40);
+            doc.autoTable({ startY: 45, head: [['Arete', 'Especie', 'Cat', 'Peso', 'Raza', 'Vet', 'Vacuna', 'Registro']], body: fInv.map(a => [a.id, a.especie, a.categoria, a.peso+"kg", a.raza, a.vet, a.vacuna, a.fecha]), theme: 'grid' });
+
+            // TABLA 2
+            let finalY = doc.lastAutoTable.finalY + 15;
+            doc.text("2. VENTAS REALIZADAS", 14, finalY);
+            doc.autoTable({ startY: finalY + 5, head: [['Arete', 'Especie', 'Peso', 'Fecha Reg', 'Fecha Venta']], body: fHist.map(a => [a.id, a.especie, a.peso+"kg", a.fecha, a.fechaVenta]), theme: 'grid' });
+
+            // TABLA 3: BAJAS
+            finalY = doc.lastAutoTable.finalY + 15;
+            doc.setTextColor(200, 0, 0); doc.text("3. BAJAS (MUERTES / PÉRDIDAS)", 14, finalY); doc.setTextColor(0);
+            doc.autoTable({ startY: finalY + 5, head: [['Arete', 'Tipo', 'Peso', 'Motivo/Nota', 'Fecha Baja']], body: fBajas.map(a => [a.id, a.tipoBaja, a.peso+"kg", a.notaBaja, a.fechaBaja]), theme: 'grid' });
+
+            // FIRMAS
+            const firmaY = doc.lastAutoTable.finalY + 25;
+            doc.text("__________________________", 50, firmaY); doc.text("FIRMA DUEÑO", 65, firmaY + 5);
+            doc.text("__________________________", 190, firmaY); doc.text("FIRMA ENCARGADO", 205, firmaY + 5);
+            doc.save("Reporte_RanchoJB_" + filtro + ".pdf");
+        }
+
+        function showTab(id) {
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            document.querySelectorAll('nav button').forEach(b => b.classList.remove('active-tab'));
+            document.getElementById('btn-' + id.split('-').pop()).classList.add('active-tab');
+        }
+    </script>
+</body>
+</html>
